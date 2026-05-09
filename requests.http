@@ -1,0 +1,16 @@
+### Создание задачи
+POST http://localhost:8081/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Изучить Spring Boot",
+  "description": "Подготовить тестовое для Maxim Technology",
+  "dueDate": "2026-05-15T12:00:00",
+  "completed": false
+}
+
+### Получение всех задач
+GET http://localhost:8081/api/tasks
+
+### Получение задач на сегодня
+GET http://localhost:8081/api/tasks?period=today
