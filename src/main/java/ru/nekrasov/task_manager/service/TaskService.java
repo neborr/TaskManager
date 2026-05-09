@@ -3,6 +3,7 @@ package ru.nekrasov.task_manager.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.nekrasov.task_manager.model.Task;
+import ru.nekrasov.task_manager.model.TaskPeriod;
 import ru.nekrasov.task_manager.repository.TaskRepository;
 
 import java.time.LocalDateTime;
@@ -16,30 +17,36 @@ public class TaskService {
     private final TaskRepository taskRepository;
 
     public Task createTask(Task task) {
+        if (task.getCreatedAt() == null) {
+            task.setCreatedAt(LocalDateTime.now());
+        }
         return taskRepository.save(task);
     }
 
-    public List<Task> getAllTasks(String period, Boolean completed) {
+    public List<Task> getAllTasks(TaskPeriod period, Boolean completed) {
+        if (period == null) {
+            if (completed != null) {
+                return taskRepository.findByCompleted(completed);
+            }
+            return taskRepository.findAll();
+        }
+
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime start = now;
         LocalDateTime end;
 
-        switch (period != null ? period.toLowerCase() : "all") {
-            case "today":
-                // До конца текущего дня (23:59:59)
+        switch (period) {
+            case today:
                 end = now.with(LocalTime.MAX);
                 break;
-            case "week":
+            case week:
                 end = now.plusWeeks(1);
                 break;
-            case "month":
+            case month:
                 end = now.plusMonths(1);
                 break;
             default:
-                if (completed != null) {
-                    return taskRepository.findByCompleted(completed);
-                }
-                return taskRepository.findAll();
+                end = now.plusYears(100); // На случай, если появятся новые периоды в будущем
         }
 
         if (completed != null) {
@@ -63,11 +70,15 @@ public class TaskService {
     public Task toggleStatus(Long id) {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Задача не найдена с id: " + id));
+
         task.setCompleted(!task.isCompleted());
         return taskRepository.save(task);
     }
 
     public void deleteTask(Long id) {
+        if (!taskRepository.existsById(id)) {
+            throw new RuntimeException("Невозможно удалить: задача с id " + id + " не найдена");
+        }
         taskRepository.deleteById(id);
     }
 }
